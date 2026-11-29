@@ -1,0 +1,702 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>HEXFIELD ヘクスフィールド</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: 盤面を主役にした単一カラム。上に戦況、盤面、下に操作と設定。盤面は実物と同じ黒い台座で、ページのテーマに関係なく固定 */
+:root {
+  --bg: #e8eaee;
+  --fg: #15171c;
+  --muted: #5a606c;
+  --panel: #f6f7f9;
+  --line: #c9cdd6;
+  --gold: #b9830c;
+  --gold-ink: #17120a;
+  --red: #c1331f;
+  --white: #f3f0e8;
+  --cork: #b98a52;
+  --board: #14151a;
+  --hl: #ffd34d;
+  --font-display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1014; --fg: #eceef2; --muted: #98a0ae; --panel: #181b21; --line: #2b303a; --gold: #e0b13a; --gold-ink: #17120a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1014; --fg: #eceef2; --muted: #98a0ae; --panel: #181b21; --line: #2b303a; --gold: #e0b13a; --gold-ink: #17120a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+h1 {
+  margin: 0; font-family: var(--font-display); font-style: italic; font-weight: 800;
+  font-size: clamp(38px, 9vw, 56px); line-height: 1; letter-spacing: .02em;
+}
+.jp { margin: 0; font-size: 13px; letter-spacing: .35em; color: var(--gold); font-weight: 700; }
+.tag { margin: 0; width: 100%; color: var(--muted); font-size: 13px; }
+
+.players { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pl { min-width: 0; padding: 10px 12px; border-radius: 10px; background: var(--panel); border: 2px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.pl.act { border-color: var(--pc); }
+.nm { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; flex-wrap: wrap; }
+.nm em { font-style: normal; font-size: 11px; padding: 0 8px; border-radius: 99px; background: var(--pc); color: #111; line-height: 1.7; }
+.sw { width: 12px; height: 12px; border-radius: 50%; background: var(--pc); border: 1px solid rgba(0,0,0,.45); flex: none; }
+.st { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.st b { color: var(--fg); font-size: 16px; }
+.pips { display: flex; gap: 4px; }
+.pips i { width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid var(--muted); opacity: .55; }
+.pips i.on { background: var(--pc); border-color: var(--fg); opacity: 1; }
+
+.instr { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 3.4em; }
+.stps { display: flex; gap: 6px; flex-wrap: wrap; }
+.stp { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+.stp.on { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.itx { flex: 1 1 260px; min-width: 0; }
+
+.boardwrap { position: relative; background: var(--board); border-radius: 16px; padding: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+#board { display: block; width: 100%; height: auto; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ring { fill: none; stroke: #c99b2e; stroke-width: 1.6; opacity: .7; }
+.hx { stroke: rgba(0,0,0,.4); stroke-width: 1; }
+.c0 { fill: url(#cork); }
+.c1 { fill: var(--red); }
+.c2 { fill: var(--white); }
+.org { stroke: var(--hl); stroke-width: 3; cursor: pointer; }
+.dst { stroke: var(--hl); stroke-width: 2.4; stroke-dasharray: 5 3; cursor: pointer; }
+.sel { stroke: #fff; stroke-width: 3.4; stroke-dasharray: none; cursor: pointer; }
+.cap { fill: none; stroke: #e0b13a; stroke-width: 2.6; pointer-events: none; }
+.dot { fill: var(--hl); stroke: rgba(0,0,0,.5); stroke-width: 1; pointer-events: none; }
+.fl { animation: fl 1s ease-out; }
+@keyframes fl { 0% { filter: brightness(2.1) saturate(.6); } 100% { filter: none; } }
+.mp { pointer-events: none; }
+.mp path, .mp circle { stroke-width: 1.7; stroke-linejoin: round; }
+.mp.p1 path, .mp.p1 circle { fill: #8e1a0e; stroke: #260804; }
+.mp.p2 path, .mp.p2 circle { fill: #fffdf6; stroke: #343434; }
+.mp.lift path, .mp.lift circle { stroke: var(--hl); stroke-width: 2.4; }
+.mp.ghost { animation: gh 1.1s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+@keyframes gh { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+.result { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8,9,12,.72); border-radius: 16px; }
+.rbox { background: var(--panel); color: var(--fg); border-radius: 14px; padding: 20px 22px; text-align: center; max-width: 360px; display: flex; flex-direction: column; gap: 10px; align-items: center; border: 2px solid var(--gold); }
+.rbox h2 { margin: 0; font-size: 24px; line-height: 1.3; }
+.rbox p { margin: 0; color: var(--muted); font-size: 14px; }
+
+.ctrl { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn {
+  font: inherit; font-weight: 700; font-size: 14px; min-height: 44px; padding: 8px 16px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer;
+}
+.btn.primary { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn:focus-visible, .seg:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.log { margin: 0; min-height: 3em; color: var(--muted); font-size: 14px; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.grp { display: flex; flex-direction: column; gap: 6px; }
+.grp h3 { margin: 0; font-size: 12px; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.segs { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg { font: inherit; font-size: 14px; min-height: 40px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+.seg[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.seg:disabled { opacity: .35; cursor: not-allowed; }
+
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 14px; }
+.rules summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+.rules h3 { margin: 14px 0 4px; font-size: 14px; }
+.rules p, .rules li { font-size: 14px; max-width: 65ch; }
+.rules p { margin: 4px 0; }
+.rules ul, .rules ol { margin: 4px 0; padding-left: 1.3em; }
+.rules .note { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .fl, .mp.ghost { animation: none; } .mp.ghost { display: none; } }
+</style>
+
+<main class="wrap">
+  <header class="top">
+    <h1>HEXFIELD</h1>
+    <p class="jp">ヘクスフィールド</p>
+    <p class="tag">陣取りと小競り合いの2人用ターン制ボードゲーム</p>
+  </header>
+
+  <section id="players" class="players" aria-label="戦況"></section>
+  <div id="instr" class="instr" aria-live="polite"></div>
+
+  <div class="boardwrap">
+    <svg id="board" viewBox="0 0 560 400" role="img" aria-label="HEXFIELDの盤面"></svg>
+    <div id="result" class="result" hidden>
+      <div class="rbox">
+        <h2 id="rt"></h2>
+        <p id="rr"></p>
+        <button id="rnew" class="btn primary" type="button">もう一度遊ぶ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <button id="btnEnd" class="btn primary" type="button">ターン終了</button>
+    <button id="btnUndo" class="btn" type="button">手番をやり直す</button>
+    <button id="btnResign" class="btn" type="button">降参</button>
+  </div>
+  <p id="log" class="log" aria-live="polite"></p>
+
+  <section class="panel" aria-label="対戦設定">
+    <div class="grp">
+      <h3>対戦相手</h3>
+      <div class="segs" data-k="opp">
+        <button class="seg" type="button" data-v="cpu-hard">CPU(強)</button>
+        <button class="seg" type="button" data-v="cpu-easy">CPU(弱)</button>
+        <button class="seg" type="button" data-v="pvp">2人で対戦(同じ画面)</button>
+      </div>
+    </div>
+    <div class="grp">
+      <h3>あなたの色(CPU対戦時)</h3>
+      <div class="segs" data-k="side">
+        <button class="seg" type="button" data-v="1">赤(先攻)</button>
+        <button class="seg" type="button" data-v="2">白(後攻)</button>
+      </div>
+    </div>
+    <div><button id="btnNew" class="btn" type="button">この設定で新規ゲーム</button></div>
+  </section>
+
+  <details class="rules">
+    <summary>ルールと実装上の解釈</summary>
+    <h3>初期配置</h3>
+    <p>上の7マス+その下8マスが赤、下の7マス+その上8マスが白の陣地です。両端の列(7マス)にミープルを1体ずつ置き、列の中央が「首都」(金枠)です。</p>
+    <h3>ターンの流れ</h3>
+    <ol>
+      <li>自分の陣地マスを1つ選び、自分の他の陣地マスに隣接する空マスへ移動します。ミープルが乗ったマスと首都は動かせません。動かせるマスがあれば必ず動かします。</li>
+      <li>移動で相手マスが新たに2辺以上自陣に接した場合、またはオセロ式に両側を自陣で挟んだ場合、そのマスは自陣になります。</li>
+      <li>ミープルを1体2マスまで、または2体を1マスずつ動かせます(動かさなくても可)。空マスには入れず、ミープルのいるマスにも入れません。</li>
+      <li>ターン終了時にバトルを同時判定します。隣り合う敵が2体以上いる駒は敗北。1対1では、2体とも同じ側の陣地にいれば、その陣地の持ち主の駒が勝ちます。互いに相手の陣地にいる、または互いに自分の陣地にいる場合は引き分けです。</li>
+    </ol>
+    <h3>勝利条件</h3>
+    <ul>
+      <li>相手のミープルを7体すべて除く</li>
+      <li>相手の陣地をすべて自陣にする</li>
+      <li>相手の首都に自分のミープルを乗せる</li>
+    </ul>
+    <h3>実装上の解釈</h3>
+    <ul class="note">
+      <li>「2辺」の判定は、移動させたマスの周囲(隣接する6マス)にある相手マスのうち、移動後に2辺以上が自陣に接しているものが対象です(移動前の状態は問いません)。連鎖はしません。</li>
+      <li>オセロ式の挟み込みは、移動先のマスから6方向に伸びる直線上で判定します。</li>
+      <li>首都マスも挟まれると色が変わります。ただし首都マスは動かせません。</li>
+      <li>ミープルは、空マスやミープルのいるマスを通り抜けられません。</li>
+      <li>両者が同時に勝利条件を満たした場合は引き分けです。合計240ターンで決着しなければ引き分けです。</li>
+    </ul>
+  </details>
+</main>
+
+<script id="engine">
+/* ====== ゲームエンジン(画面に依存しない) ====== */
+const ROWS = [7, 8, 9, 10, 9, 8, 7];
+const CELLS = [];
+const KEY = {};
+ROWS.forEach((n, r) => {
+  for (let i = 0; i < n; i++) {
+    const x2 = 2 * i - (n - 1);
+    const id = CELLS.length;
+    CELLS.push({ id, r, i, x2 });
+    KEY[r + ',' + x2] = id;
+  }
+});
+const N = CELLS.length;
+// 東, 西, 北東, 北西, 南東, 南西
+const DIRS = [[0, 2], [0, -2], [-1, 1], [-1, -1], [1, 1], [1, -1]];
+const NB = CELLS.map(c => DIRS.map(([dr, dx]) => {
+  const k = (c.r + dr) + ',' + (c.x2 + dx);
+  return k in KEY ? KEY[k] : -1;
+}));
+const NBL = NB.map(a => a.filter(v => v >= 0));
+const CAP = { 1: KEY['0,0'], 2: KEY['6,0'] };
+
+function newState() {
+  const owner = new Int8Array(N), mp = new Int8Array(N);
+  for (const c of CELLS) {
+    if (c.r <= 1) owner[c.id] = 1; else if (c.r >= 5) owner[c.id] = 2;
+    if (c.r === 0) mp[c.id] = 1;
+    if (c.r === 6) mp[c.id] = 2;
+  }
+  return { owner, mp };
+}
+function cloneS(s) { return { owner: s.owner.slice(), mp: s.mp.slice() }; }
+
+function canMoveCell(s, p, o) {
+  return s.owner[o] === p && !s.mp[o] && o !== CAP[1] && o !== CAP[2];
+}
+function terrDests(s, p, o) {
+  const out = [];
+  for (let d = 0; d < N; d++) {
+    if (s.owner[d] !== 0) continue;
+    for (const n of NBL[d]) { if (n !== o && s.owner[n] === p) { out.push(d); break; } }
+  }
+  return out;
+}
+function terrMoves(s, p) {
+  const out = [];
+  for (let o = 0; o < N; o++) {
+    if (!canMoveCell(s, p, o)) continue;
+    for (const d of terrDests(s, p, o)) out.push([o, d]);
+  }
+  return out;
+}
+function ownNeighbors(s, c, p) {
+  let k = 0;
+  for (const n of NBL[c]) if (s.owner[n] === p) k++;
+  return k;
+}
+// 陣地マスを o から d へ動かし、自陣に変わったマスのidを返す
+function applyTerr(s, p, o, d) {
+  const q = 3 - p, owner = s.owner;
+  owner[o] = 0; owner[d] = p;
+  // 反転対象は、どちらも移動直後の盤面で判定し、最後にまとめて反転する
+  // (先に一部を反転すると、直線の挟み込み判定が途中で途切れるため)
+  const set = new Set();
+  for (const c of NBL[d]) {
+    if (owner[c] === q && ownNeighbors(s, c, p) >= 2) set.add(c);
+  }
+  for (let di = 0; di < 6; di++) {
+    const line = [];
+    let cur = NB[d][di];
+    while (cur >= 0 && owner[cur] === q) { line.push(cur); cur = NB[cur][di]; }
+    if (line.length && cur >= 0 && owner[cur] === p) line.forEach(c => set.add(c));
+  }
+  const flipped = [...set];
+  for (const c of flipped) owner[c] = p;
+  return flipped;
+}
+// from から maxSteps 歩以内で行ける陣地マス(ミープル不在)を Map(マス -> 歩数) で返す
+function meepleReach(s, from, maxSteps) {
+  const res = new Map();
+  const seen = new Set([from]);
+  let frontier = [from];
+  for (let st = 1; st <= maxSteps; st++) {
+    const next = [];
+    for (const c of frontier) {
+      for (const n of NBL[c]) {
+        if (seen.has(n) || s.owner[n] === 0 || s.mp[n]) continue;
+        seen.add(n); res.set(n, st); next.push(n);
+      }
+    }
+    frontier = next;
+  }
+  return res;
+}
+// ターン終了時のバトル。敗北した駒を同時に取り除き [{c, p}] を返す
+function resolveBattle(s) {
+  const dead = [];
+  for (let c = 0; c < N; c++) {
+    const p = s.mp[c];
+    if (!p) continue;
+    const q = 3 - p;
+    let cnt = 0, e = -1;
+    for (const n of NBL[c]) if (s.mp[n] === q) { cnt++; e = n; }
+    if (cnt === 0) continue;
+    if (cnt >= 2) { dead.push({ c, p }); continue; }
+    const a = s.owner[c], b = s.owner[e];
+    if (a === b && a === q) dead.push({ c, p });
+  }
+  for (const d of dead) s.mp[d.c] = 0;
+  return dead;
+}
+function cond(s, p) {
+  const q = 3 - p;
+  let mq = 0, cq = 0;
+  for (let c = 0; c < N; c++) { if (s.mp[c] === q) mq++; if (s.owner[c] === q) cq++; }
+  return mq === 0 || cq === 0 || s.mp[CAP[q]] === p;
+}
+// 0: 継続, 1/2: そのプレイヤーの勝ち, 3: 引き分け
+function winner(s) {
+  const a = cond(s, 1), b = cond(s, 2);
+  if (a && b) return 3;
+  return a ? 1 : b ? 2 : 0;
+}
+
+/* ====== CPU ====== */
+function adv(c, p) { const r = CELLS[c].r; return p === 1 ? r : 6 - r; }
+function threat(s, cap, q) {
+  if (s.mp[cap]) return false;
+  for (const n1 of NBL[cap]) {
+    if (s.mp[n1] === q) return true;
+    if (s.owner[n1] !== 0 && !s.mp[n1]) {
+      for (const n2 of NBL[n1]) if (s.mp[n2] === q) return true;
+    }
+  }
+  return false;
+}
+function evalS(s, p) {
+  const q = 3 - p;
+  let myC = 0, opC = 0, myM = 0, opM = 0, pos = 0;
+  for (let c = 0; c < N; c++) {
+    const o = s.owner[c];
+    if (o === p) myC++; else if (o === q) opC++;
+    const m = s.mp[c];
+    if (m === p) { myM++; if (o === p) pos += 0.8; pos += adv(c, p) * 0.5; }
+    else if (m === q) { opM++; if (o === q) pos -= 0.8; pos -= adv(c, q) * 0.5; }
+  }
+  let v = (myC - opC) * 1.2 + (myM - opM) * 10 + pos;
+  if (s.mp[CAP[p]] === p) v += 6;
+  if (threat(s, CAP[p], q)) v -= 300;
+  if (threat(s, CAP[q], p)) v += 40;
+  return v;
+}
+function scoreFinal(s, p) {
+  const w = winner(s);
+  if (w === p) return 1e5;
+  if (w === 3) return 0;
+  if (w !== 0) return -1e5;
+  return evalS(s, p);
+}
+function meepleActions(s, p) {
+  const acts = [[]];
+  const cells = [];
+  for (let c = 0; c < N; c++) if (s.mp[c] === p) cells.push(c);
+  for (const a of cells) for (const [to] of meepleReach(s, a, 2)) acts.push([[a, to]]);
+  for (const a of cells) {
+    for (const [ta] of meepleReach(s, a, 1)) {
+      s.mp[a] = 0; s.mp[ta] = p;
+      for (const b of cells) {
+        if (b === a) continue;
+        for (const [tb] of meepleReach(s, b, 1)) acts.push([[a, ta], [b, tb]]);
+      }
+      s.mp[ta] = 0; s.mp[a] = p;
+    }
+  }
+  return acts;
+}
+function genTurns(s, p, K, noise) {
+  const tm = terrMoves(s, p);
+  let opts;
+  if (!tm.length) opts = [null];
+  else {
+    opts = tm.map(m => {
+      const t = cloneS(s); applyTerr(t, p, m[0], m[1]);
+      return { m, v: evalS(t, p) + Math.random() * noise };
+    }).sort((a, b) => b.v - a.v).slice(0, K).map(r => r.m);
+  }
+  const out = [];
+  for (const m of opts) {
+    const s1 = cloneS(s);
+    if (m) applyTerr(s1, p, m[0], m[1]);
+    for (const a of meepleActions(s1, p)) {
+      const s2 = cloneS(s1);
+      for (const [f, t] of a) { s2.mp[t] = s2.mp[f]; s2.mp[f] = 0; }
+      resolveBattle(s2);
+      out.push({ terr: m, act: a, st: s2 });
+    }
+  }
+  return out;
+}
+function aiChoose(s, p, level) {
+  const hard = level === 'hard';
+  const turns = genTurns(s, p, hard ? 8 : 10, 3);
+  for (const t of turns) t.v = scoreFinal(t.st, p) + Math.random() * (hard ? 1 : 8);
+  turns.sort((a, b) => b.v - a.v);
+  if (!hard) return turns[0];
+  const top = turns.slice(0, 4);
+  for (const t of top) {
+    if (Math.abs(t.v) >= 9e4) { t.v2 = t.v; continue; }
+    let best = -Infinity;
+    for (const r of genTurns(t.st, 3 - p, 6, 0.5)) {
+      const v = scoreFinal(r.st, 3 - p);
+      if (v > best) best = v;
+    }
+    t.v2 = (best === -Infinity ? 0 : -best) + t.v * 0.15;
+  }
+  top.sort((a, b) => b.v2 - a.v2);
+  return top[0];
+}
+</script>
+
+<script id="ui">
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const R = 30, W = Math.sqrt(3) * R, CX = 280, CY = 200;
+  const POS = CELLS.map(c => ({ x: CX + c.x2 * W / 2, y: CY + (c.r - 3) * 1.5 * R }));
+  const CN = { 1: '赤', 2: '白' };
+  const MAX_TURNS = 240;
+  const DEFS = '<defs><pattern id="cork" width="14" height="14" patternUnits="userSpaceOnUse">' +
+    '<rect width="14" height="14" fill="#b98a52"/><circle cx="3" cy="4" r="1.3" fill="#a07442"/>' +
+    '<circle cx="10" cy="9" r="1.6" fill="#cfa46b"/><circle cx="6" cy="12" r="1" fill="#8f6538"/>' +
+    '<circle cx="12" cy="2" r="1" fill="#d8b27a"/></pattern></defs>';
+
+  const pend = { opp: 'cpu-hard', side: '1' };
+  const G = {
+    opp: 'cpu-hard', side: 1, s: null, turn: 1, n: 1, phase: 'terr', sel: null,
+    mv: { count: 0 }, snap: null, log: '', winner: 0, why: '', flash: null, timers: []
+  };
+  const svg = $('board');
+
+  function isCpuTurn() { return G.opp !== 'pvp' && G.turn !== G.side; }
+  function names(p) {
+    if (G.opp === 'pvp') return p === 1 ? 'プレイヤー1(赤)' : 'プレイヤー2(白)';
+    return p === G.side ? 'あなた(' + CN[p] + ')' : 'CPU(' + CN[p] + ')';
+  }
+  function schedule(fn, ms) { G.timers.push(setTimeout(fn, ms)); }
+  function clearTimers() { G.timers.forEach(clearTimeout); G.timers = []; }
+
+  function hexPts(x, y, r) {
+    const p = [];
+    for (let k = 0; k < 6; k++) {
+      const a = Math.PI / 180 * (60 * k - 30);
+      p.push((x + r * Math.cos(a)).toFixed(1) + ',' + (y + r * Math.sin(a)).toFixed(1));
+    }
+    return p.join(' ');
+  }
+  function meepleSVG(x, y, p, cls) {
+    return '<g class="mp p' + p + ' ' + (cls || '') + '" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')">' +
+      '<path d="M-9 12 C-9 4 -5 0 -3 -2 H3 C5 0 9 4 9 12 Z"/><circle cx="0" cy="-7" r="6.5"/></g>';
+  }
+
+  function computeHL() {
+    const hl = { orig: new Set(), dest: new Set() };
+    if (G.winner || G.phase === 'cpu' || isCpuTurn()) return hl;
+    const s = G.s, p = G.turn;
+    if (G.phase === 'terr') {
+      for (let o = 0; o < N; o++) if (canMoveCell(s, p, o) && terrDests(s, p, o).length) hl.orig.add(o);
+      if (G.sel !== null) terrDests(s, p, G.sel).forEach(d => hl.dest.add(d));
+    } else if (G.phase === 'meeple') {
+      const max = G.mv.count === 0 ? 2 : 1;
+      if (G.sel === null) {
+        for (let c = 0; c < N; c++) if (s.mp[c] === p && meepleReach(s, c, max).size) hl.orig.add(c);
+      } else {
+        for (const k of meepleReach(s, G.sel, max).keys()) hl.dest.add(k);
+      }
+    }
+    return hl;
+  }
+
+  function renderBoard() {
+    const hl = computeHL(), s = G.s;
+    const fl = new Set(G.flash ? G.flash.cells : []);
+    let cells = '', marks = '', mps = '';
+    for (const c of CELLS) {
+      const { x, y } = POS[c.id];
+      let cls = 'hx c' + s.owner[c.id];
+      if (hl.orig.has(c.id)) cls += ' org';
+      if (hl.dest.has(c.id)) cls += ' dst';
+      if (G.sel === c.id) cls += ' sel';
+      if (fl.has(c.id)) cls += ' fl';
+      cells += '<polygon class="' + cls + '" data-id="' + c.id + '" points="' + hexPts(x, y, R * 0.94) + '"/>';
+      if (c.id === CAP[1] || c.id === CAP[2]) marks += '<polygon class="cap" points="' + hexPts(x, y, R * 0.78) + '"/>';
+      if (hl.dest.has(c.id) && !s.mp[c.id]) marks += '<circle class="dot" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5"/>';
+      if (s.mp[c.id]) mps += meepleSVG(x, y + 1, s.mp[c.id], G.sel === c.id ? 'lift' : '');
+    }
+    if (G.flash) for (const d of G.flash.dead) mps += meepleSVG(POS[d.c].x, POS[d.c].y + 1, d.p, 'ghost');
+    svg.innerHTML = DEFS + '<rect class="ring" x="6" y="6" width="548" height="388" rx="22"/>' + cells + marks + mps;
+  }
+
+  function counts(p) {
+    let c = 0, m = 0;
+    for (let i = 0; i < N; i++) { if (G.s.owner[i] === p) c++; if (G.s.mp[i] === p) m++; }
+    return { c, m };
+  }
+  function whyText(p) {
+    const s = G.s, q = 3 - p, r = [];
+    let mq = 0, cq = 0;
+    for (let c = 0; c < N; c++) { if (s.mp[c] === q) mq++; if (s.owner[c] === q) cq++; }
+    if (mq === 0) r.push('相手のミープルを全滅させた');
+    if (cq === 0) r.push('相手の陣地をすべて奪った');
+    if (s.mp[CAP[q]] === p) r.push('相手の首都を占領した');
+    return r.join('、');
+  }
+
+  function renderHUD() {
+    let h = '';
+    for (const p of [1, 2]) {
+      const k = counts(p), act = !G.winner && G.turn === p;
+      let pips = '';
+      for (let i = 0; i < 7; i++) pips += '<i class="' + (i < k.m ? 'on' : '') + '"></i>';
+      h += '<div class="pl' + (act ? ' act' : '') + '" style="--pc:var(--' + (p === 1 ? 'red' : 'white') + ')">' +
+        '<div class="nm"><span class="sw"></span>' + names(p) + (act ? '<em>手番</em>' : '') + '</div>' +
+        '<div class="st">陣地 <b>' + k.c + '</b> マス</div>' +
+        '<div class="pips" role="img" aria-label="ミープル' + k.m + '体">' + pips + '</div></div>';
+    }
+    $('players').innerHTML = h;
+
+    let text;
+    const human = !isCpuTurn();
+    if (G.winner) text = 'ゲーム終了です。';
+    else if (G.phase === 'cpu') text = 'CPUが考えています…';
+    else if (G.phase === 'terr') text = G.sel === null
+      ? names(G.turn) + ': 動かす陣地マスを選んでください(金色に光るマス)。ミープルのいるマスと首都は動かせません。'
+      : '移動先の空きマス(●)を選んでください。';
+    else text = G.mv.count === 0
+      ? 'ミープルを選んで移動します(2マスまで、または2体を1マスずつ)。動かさない場合は「ターン終了」を押してください。'
+      : 'もう1手: 同じミープルをさらに1マス、または別のミープルを1マス動かせます。';
+    const steps = G.winner ? '' :
+      '<div class="stps"><span class="stp' + (G.phase === 'terr' ? ' on' : '') + '">① 陣地を動かす</span>' +
+      '<span class="stp' + (G.phase === 'meeple' ? ' on' : '') + '">② ミープルを動かす</span></div>';
+    $('instr').innerHTML = steps + '<span class="itx">' + text + '</span>';
+
+    $('btnEnd').disabled = !(human && !G.winner && G.phase === 'meeple');
+    $('btnUndo').disabled = !(human && !G.winner && G.phase === 'meeple');
+    $('btnResign').disabled = !(human && !G.winner);
+    $('log').textContent = G.log;
+
+    const r = $('result');
+    r.hidden = !G.winner;
+    if (G.winner) {
+      $('rt').textContent = G.winner === 3 ? '引き分け' : names(G.winner) + 'の勝利';
+      $('rr').textContent = G.why;
+    }
+    document.querySelectorAll('.segs').forEach(el => {
+      el.querySelectorAll('.seg').forEach(b => {
+        b.setAttribute('aria-pressed', String(pend[el.dataset.k] === b.dataset.v));
+        if (el.dataset.k === 'side') b.disabled = pend.opp === 'pvp';
+      });
+    });
+  }
+  function render() { renderBoard(); renderHUD(); }
+
+  function startGame() {
+    clearTimers();
+    G.opp = pend.opp; G.side = +pend.side;
+    G.s = newState(); G.turn = 1; G.n = 1; G.winner = 0; G.why = ''; G.flash = null;
+    G.log = 'ゲーム開始です。赤の先攻です。';
+    beginTurn();
+  }
+  function beginTurn() {
+    G.sel = null; G.mv = { count: 0 }; G.snap = cloneS(G.s);
+    if (isCpuTurn()) {
+      G.phase = 'cpu'; render();
+      schedule(runAI, 500);
+      return;
+    }
+    if (!terrMoves(G.s, G.turn).length) {
+      G.phase = 'meeple';
+      G.log = '動かせる陣地マスがないため、陣地の移動はありません。ミープルを動かしてください。';
+    } else G.phase = 'terr';
+    render();
+  }
+
+  function finish(w, custom) {
+    G.winner = w; G.phase = 'over'; G.sel = null;
+    if (custom) G.why = custom;
+    else if (w === 3) G.why = '双方が同時に勝利条件を満たしました。';
+    else G.why = whyText(w);
+    render();
+  }
+  function endTurn() {
+    const s = G.s;
+    const dead = resolveBattle(s);
+    const cells = G.flash ? G.flash.cells : [];
+    G.flash = { cells, dead };
+    const parts = [];
+    for (const p of [1, 2]) {
+      const k = dead.filter(d => d.p === p).length;
+      if (k) parts.push(CN[p] + 'のミープル' + k + '体が敗北しました。');
+    }
+    const w = winner(s);
+    if (w) { G.log = parts.join(''); finish(w); return; }
+    G.turn = 3 - G.turn; G.n++;
+    if (G.n > MAX_TURNS) { finish(3, MAX_TURNS + 'ターン経過したため引き分けです。'); return; }
+    if (parts.length) G.log = (G.log ? G.log + ' ' : '') + parts.join('');
+    beginTurn();
+  }
+
+  function clickTerr(id) {
+    const s = G.s, p = G.turn;
+    if (G.sel !== null && terrDests(s, p, G.sel).includes(id)) {
+      const fl = applyTerr(s, p, G.sel, id);
+      G.sel = null; G.phase = 'meeple';
+      G.flash = { cells: fl, dead: [] };
+      G.log = fl.length ? '陣地を' + fl.length + 'マス奪いました。' : '陣地を移動しました。';
+      return;
+    }
+    if (G.sel === id) { G.sel = null; return; }
+    G.sel = (canMoveCell(s, p, id) && terrDests(s, p, id).length) ? id : null;
+  }
+  function clickMeeple(id) {
+    const s = G.s, p = G.turn;
+    const max = G.mv.count === 0 ? 2 : 1;
+    if (G.sel !== null) {
+      const r = meepleReach(s, G.sel, max);
+      if (r.has(id)) {
+        const steps = r.get(id);
+        s.mp[id] = p; s.mp[G.sel] = 0;
+        G.mv.count++; G.sel = null;
+        if (steps === 2 || G.mv.count >= 2) { endTurn(); return; }
+        G.log = 'ミープルを1マス動かしました。';
+        return;
+      }
+      if (G.sel === id) { G.sel = null; return; }
+    }
+    G.sel = (s.mp[id] === p && meepleReach(s, id, max).size) ? id : null;
+  }
+  function onCell(id) {
+    if (G.winner || G.phase === 'cpu' || isCpuTurn()) return;
+    G.flash = null;
+    if (G.phase === 'terr') clickTerr(id);
+    else if (G.phase === 'meeple') clickMeeple(id);
+    if (!G.winner) render();
+  }
+
+  function runAI() {
+    const p = G.turn;
+    let choice;
+    try { choice = aiChoose(cloneS(G.s), p, G.opp === 'cpu-hard' ? 'hard' : 'easy'); } catch (e) { choice = null; }
+    if (!choice) {
+      const tm = terrMoves(G.s, p);
+      choice = { terr: tm.length ? tm[Math.floor(Math.random() * tm.length)] : null, act: [] };
+    }
+    G.flash = null;
+    if (choice.terr) {
+      const fl = applyTerr(G.s, p, choice.terr[0], choice.terr[1]);
+      G.flash = { cells: fl, dead: [] };
+      G.log = 'CPUが陣地を動かしました' + (fl.length ? '(' + fl.length + 'マス獲得)。' : '。');
+    } else G.log = 'CPUは動かせる陣地マスがありませんでした。';
+    render();
+    schedule(() => {
+      G.flash = null;
+      for (const [f, t] of choice.act) { G.s.mp[t] = p; G.s.mp[f] = 0; }
+      if (choice.act.length) G.log += 'ミープルを動かしました。';
+      render();
+      schedule(endTurn, 700);
+    }, 750);
+  }
+
+  svg.addEventListener('click', e => {
+    const t = e.target.closest('[data-id]');
+    if (t) onCell(+t.dataset.id);
+  });
+  $('btnEnd').addEventListener('click', () => {
+    if (G.winner || G.phase !== 'meeple' || isCpuTurn()) return;
+    G.flash = null; endTurn();
+  });
+  $('btnUndo').addEventListener('click', () => {
+    if (G.winner || isCpuTurn() || G.phase !== 'meeple') return;
+    G.s = cloneS(G.snap); G.flash = null; G.log = '手番の最初からやり直します。';
+    const keep = G.snap; beginTurn(); G.snap = keep;
+  });
+  $('btnResign').addEventListener('click', () => {
+    if (G.winner || isCpuTurn()) return;
+    finish(3 - G.turn, names(G.turn) + 'が降参しました。');
+  });
+  $('btnNew').addEventListener('click', startGame);
+  $('rnew').addEventListener('click', startGame);
+  document.querySelectorAll('.segs').forEach(el => {
+    el.addEventListener('click', e => {
+      const b = e.target.closest('.seg');
+      if (!b || b.disabled) return;
+      pend[el.dataset.k] = b.dataset.v;
+      renderHUD();
+    });
+  });
+
+  startGame();
+})();
+</script>
+
+</body></html>
