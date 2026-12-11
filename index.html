@@ -1,4 +1,9 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <title>HEXFIELD ヘクスフィールド</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -119,8 +124,19 @@ h1 {
 .rules p { margin: 4px 0; }
 .rules ul, .rules ol { margin: 4px 0; padding-left: 1.3em; }
 .rules .note { color: var(--muted); }
+
+.netrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.netrow .or, .netrow .lbl { color: var(--muted); font-size: 13px; }
+.code-in { font: inherit; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; width: 9.5em; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.code-in:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.code-in:disabled { opacity: .5; }
+.netstat { margin: 0; font-size: 13px; color: var(--muted); min-height: 1.5em; }
+.netroom { display: flex; flex-direction: column; gap: 6px; }
+.roomcode { font-family: var(--font-display); font-style: italic; font-size: 30px; letter-spacing: .18em; line-height: 1; user-select: all; }
 @media (prefers-reduced-motion: reduce) { .fl, .mp.ghost { animation: none; } .mp.ghost { display: none; } }
 </style>
+</head>
+<body>
 
 <main class="wrap">
   <header class="top">
@@ -157,13 +173,34 @@ h1 {
         <button class="seg" type="button" data-v="cpu-hard">CPU(強)</button>
         <button class="seg" type="button" data-v="cpu-easy">CPU(弱)</button>
         <button class="seg" type="button" data-v="pvp">2人で対戦(同じ画面)</button>
+        <button class="seg" type="button" data-v="online">オンライン対戦</button>
       </div>
     </div>
     <div class="grp">
-      <h3>あなたの色(CPU対戦時)</h3>
+      <h3>あなたの色(CPU対戦、オンラインで部屋を作るとき)</h3>
       <div class="segs" data-k="side">
         <button class="seg" type="button" data-v="1">赤(先攻)</button>
         <button class="seg" type="button" data-v="2">白(後攻)</button>
+      </div>
+    </div>
+    <div id="netBox" class="grp" hidden>
+      <h3>オンライン対戦</h3>
+      <div class="netrow">
+        <button id="btnCreate" class="btn primary" type="button">部屋を作る</button>
+        <span class="or">または</span>
+        <input id="codeIn" class="code-in" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="部屋コード" aria-label="部屋コード">
+        <button id="btnJoin" class="btn" type="button">参加する</button>
+      </div>
+      <p id="netStat" class="netstat" aria-live="polite"></p>
+      <div id="netRoom" class="netroom" hidden>
+        <div class="netrow">
+          <span class="lbl">部屋コード</span>
+          <b id="roomCode" class="roomcode"></b>
+          <button id="btnCopy" class="btn" type="button">コードをコピー</button>
+          <button id="btnLeave" class="btn" type="button">退出</button>
+          <button id="btnResend" class="btn primary" type="button" hidden>再送信</button>
+        </div>
+        <p id="roomSt" class="netstat" aria-live="polite"></p>
       </div>
     </div>
     <div><button id="btnNew" class="btn" type="button">この設定で新規ゲーム</button></div>
@@ -186,6 +223,15 @@ h1 {
       <li>相手の陣地をすべて自陣にする</li>
       <li>相手の首都に自分のミープルを乗せる</li>
     </ul>
+    <h3>オンライン対戦</h3>
+    <ul>
+      <li>設定で「オンライン対戦」を選び、「部屋を作る」を押すと、5文字の部屋コードと招待リンクが出ます。相手にそれを伝え、相手は「参加する」にコードを入れるか、招待リンクを開きます。</li>
+      <li>手番の人がターンを終えると、盤面が相手の画面に反映されます。決着後は「再戦する」で、先攻と後攻を入れ替えて続けられます。</li>
+      <li>GitHub Pagesなどで公開した場合は、ブラウザ同士が直接つながります。部屋を作った人がページを開いている間だけ、部屋が有効です。作った人が閉じても、同じ端末で同じ招待リンクを開けば再開でき、相手は自動でつなぎ直します。</li>
+      <li>同じブラウザの2つのタブは同じ人として扱われます。1人で試すときは、別の端末か、別のブラウザ(シークレットウィンドウ)を使ってください。</li>
+      <li>会社や学校のネットワーク、一部のモバイル回線では、直接通信がつながらないことがあります。その場合は、別の回線をお試しください。</li>
+      <li>手番の人以外の書き込みや、不正な盤面は、部屋を作った人の側で受け付けない作りにしています。ただし、部屋を作った人のブラウザは盤面の持ち主なので、その人が自分で細工することは防げません。知り合い同士で遊ぶ前提です。</li>
+    </ul>
     <h3>実装上の解釈</h3>
     <ul class="note">
       <li>「2辺」の判定は、移動させたマスの周囲(隣接する6マス)にある相手マスのうち、移動後に2辺以上が自陣に接しているものが対象です(移動前の状態は問いません)。連鎖はしません。</li>
@@ -197,6 +243,7 @@ h1 {
   </details>
 </main>
 
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script id="engine">
 /* ====== ゲームエンジン(画面に依存しない) ====== */
 const ROWS = [7, 8, 9, 10, 9, 8, 7];
@@ -430,16 +477,37 @@ function aiChoose(s, p, level) {
     '<rect width="14" height="14" fill="#b98a52"/><circle cx="3" cy="4" r="1.3" fill="#a07442"/>' +
     '<circle cx="10" cy="9" r="1.6" fill="#cfa46b"/><circle cx="6" cy="12" r="1" fill="#8f6538"/>' +
     '<circle cx="12" cy="2" r="1" fill="#d8b27a"/></pattern></defs>';
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const CODE_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
   const pend = { opp: 'cpu-hard', side: '1' };
+  // オンライン機能の可否。公開ページ(claude.ai上)以外では null のまま
+  const NET = { ready: false, mode: '', db: null, user: null, uid: null, canWrite: null, msg: '', busy: false };
   const G = {
     opp: 'cpu-hard', side: 1, s: null, turn: 1, n: 1, phase: 'terr', sel: null,
-    mv: { count: 0 }, snap: null, log: '', winner: 0, why: '', flash: null, timers: []
+    mv: { count: 0 }, snap: null, log: '', winner: 0, why: { k: '', by: 0 }, flash: null, timers: [],
+    turnFlips: [], tinfo: { terr: false, flips: 0 }, net: null
   };
   const svg = $('board');
 
-  function isCpuTurn() { return G.opp !== 'pvp' && G.turn !== G.side; }
+  function online() { return G.opp === 'online'; }
+  function isCpuTurn() { return (G.opp === 'cpu-hard' || G.opp === 'cpu-easy') && G.turn !== G.side; }
+  function roomReady() { const n = G.net; return !!(online() && n && n.active && n.loaded && n.p1 && n.p2 && n.seat); }
+  // 自分が今操作できない状態(CPUの手番、相手の手番、部屋未成立)
+  function notMine() { return online() ? !(roomReady() && G.turn === G.net.seat) : isCpuTurn(); }
+  function netOK() { return NET.mode === 'db' ? !!(NET.db && NET.uid && NET.canWrite !== false) : NET.mode === 'p2p'; }
+
   function names(p) {
+    if (online()) {
+      const n = G.net;
+      if (n && n.seat) {
+        if (p === n.seat) return 'あなた(' + CN[p] + ')';
+        const oid = p === 1 ? n.p1 : n.p2;
+        return (oid ? (n.oppName || '相手') : '参加待ち') + '(' + CN[p] + ')';
+      }
+      return 'プレイヤー' + p + '(' + CN[p] + ')';
+    }
     if (G.opp === 'pvp') return p === 1 ? 'プレイヤー1(赤)' : 'プレイヤー2(白)';
     return p === G.side ? 'あなた(' + CN[p] + ')' : 'CPU(' + CN[p] + ')';
   }
@@ -461,7 +529,7 @@ function aiChoose(s, p, level) {
 
   function computeHL() {
     const hl = { orig: new Set(), dest: new Set() };
-    if (G.winner || G.phase === 'cpu' || isCpuTurn()) return hl;
+    if (G.winner || G.phase === 'cpu' || notMine()) return hl;
     const s = G.s, p = G.turn;
     if (G.phase === 'terr') {
       for (let o = 0; o < N; o++) if (canMoveCell(s, p, o) && terrDests(s, p, o).length) hl.orig.add(o);
@@ -511,45 +579,91 @@ function aiChoose(s, p, level) {
     if (s.mp[CAP[q]] === p) r.push('相手の首都を占領した');
     return r.join('、');
   }
+  // 勝敗の理由は種類だけを保存し、文は各画面の視点で組み立てる
+  function whyStr() {
+    const w = G.why;
+    if (w.k === 'resign') return names(w.by) + 'が降参しました。';
+    if (w.k === 'max') return MAX_TURNS + 'ターン経過したため引き分けです。';
+    if (w.k === 'both') return '双方が同時に勝利条件を満たしました。';
+    if (w.k === 'cond') return whyText(G.winner);
+    return '';
+  }
+
+  function netMessage() {
+    if (!NET.ready) return 'オンライン機能を準備しています…';
+    if (!NET.mode) return 'オンライン対戦に必要な通信ライブラリ(PeerJS)を読み込めませんでした。インターネット接続を確認して、ページを開き直してください。';
+    if (NET.mode === 'db' && NET.canWrite === false) return 'このページの共有設定が閲覧のみのため、対戦に参加できません。共有メニューで「共同編集者(Contributor)」以上にしてください。';
+    return NET.msg;
+  }
+
+  function renderNet() {
+    const show = pend.opp === 'online' || online();
+    $('netBox').hidden = !show;
+    if (!show) return;
+    const n = G.net, inRoom = !!(n && n.active);
+    const ok = netOK() && !NET.busy && !inRoom;
+    $('btnCreate').disabled = !ok;
+    $('btnJoin').disabled = !ok;
+    $('codeIn').disabled = !ok;
+    $('netRoom').hidden = !inRoom;
+    $('btnCopy').textContent = NET.mode === 'p2p' ? '招待リンクをコピー' : 'コードをコピー';
+    $('netStat').textContent = inRoom ? '' : netMessage();
+    if (inRoom) {
+      $('roomCode').textContent = n.code;
+      let st = n.status;
+      if (!st) st = roomReady() ? '対戦中です。' : '相手の参加を待っています。このコードを伝えてください。';
+      if (NET.msg) st += ' ' + NET.msg;
+      $('roomSt').textContent = st;
+      $('btnResend').hidden = !n.unsent;
+    }
+  }
 
   function renderHUD() {
     let h = '';
     for (const p of [1, 2]) {
-      const k = counts(p), act = !G.winner && G.turn === p;
+      const k = counts(p), act = !G.winner && G.turn === p && G.phase !== 'lobby';
       let pips = '';
       for (let i = 0; i < 7; i++) pips += '<i class="' + (i < k.m ? 'on' : '') + '"></i>';
       h += '<div class="pl' + (act ? ' act' : '') + '" style="--pc:var(--' + (p === 1 ? 'red' : 'white') + ')">' +
-        '<div class="nm"><span class="sw"></span>' + names(p) + (act ? '<em>手番</em>' : '') + '</div>' +
+        '<div class="nm"><span class="sw"></span>' + esc(names(p)) + (act ? '<em>手番</em>' : '') + '</div>' +
         '<div class="st">陣地 <b>' + k.c + '</b> マス</div>' +
         '<div class="pips" role="img" aria-label="ミープル' + k.m + '体">' + pips + '</div></div>';
     }
     $('players').innerHTML = h;
 
     let text;
-    const human = !isCpuTurn();
+    const mine = !notMine();
     if (G.winner) text = 'ゲーム終了です。';
+    else if (G.phase === 'lobby') text = '「部屋を作る」か、友だちから聞いた部屋コードで参加してください。';
+    else if (G.phase === 'wait') {
+      text = (online() && !roomReady())
+        ? (G.net && G.net.loaded ? '対戦相手を待っています。部屋コード ' + esc(G.net.code) + ' を伝えてください。' : '部屋に接続しています…')
+        : '相手の手番です。しばらくお待ちください。';
+    }
     else if (G.phase === 'cpu') text = 'CPUが考えています…';
     else if (G.phase === 'terr') text = G.sel === null
-      ? names(G.turn) + ': 動かす陣地マスを選んでください(金色に光るマス)。ミープルのいるマスと首都は動かせません。'
+      ? (online() ? 'あなたの番です。' : esc(names(G.turn)) + ': ') + '動かす陣地マスを選んでください(金色に光るマス)。ミープルのいるマスと首都は動かせません。'
       : '移動先の空きマス(●)を選んでください。';
     else text = G.mv.count === 0
       ? 'ミープルを選んで移動します(2マスまで、または2体を1マスずつ)。動かさない場合は「ターン終了」を押してください。'
       : 'もう1手: 同じミープルをさらに1マス、または別のミープルを1マス動かせます。';
-    const steps = G.winner ? '' :
+    const showSteps = !G.winner && (G.phase === 'terr' || G.phase === 'meeple');
+    const steps = showSteps ?
       '<div class="stps"><span class="stp' + (G.phase === 'terr' ? ' on' : '') + '">① 陣地を動かす</span>' +
-      '<span class="stp' + (G.phase === 'meeple' ? ' on' : '') + '">② ミープルを動かす</span></div>';
+      '<span class="stp' + (G.phase === 'meeple' ? ' on' : '') + '">② ミープルを動かす</span></div>' : '';
     $('instr').innerHTML = steps + '<span class="itx">' + text + '</span>';
 
-    $('btnEnd').disabled = !(human && !G.winner && G.phase === 'meeple');
-    $('btnUndo').disabled = !(human && !G.winner && G.phase === 'meeple');
-    $('btnResign').disabled = !(human && !G.winner);
+    $('btnEnd').disabled = !(mine && !G.winner && G.phase === 'meeple');
+    $('btnUndo').disabled = !(mine && !G.winner && G.phase === 'meeple');
+    $('btnResign').disabled = G.winner ? true : (online() ? !roomReady() : !mine);
     $('log').textContent = G.log;
 
     const r = $('result');
     r.hidden = !G.winner;
     if (G.winner) {
       $('rt').textContent = G.winner === 3 ? '引き分け' : names(G.winner) + 'の勝利';
-      $('rr').textContent = G.why;
+      $('rr').textContent = whyStr();
+      $('rnew').textContent = online() ? '再戦する(先攻と後攻を入れ替え)' : 'もう一度遊ぶ';
     }
     document.querySelectorAll('.segs').forEach(el => {
       el.querySelectorAll('.seg').forEach(b => {
@@ -557,19 +671,26 @@ function aiChoose(s, p, level) {
         if (el.dataset.k === 'side') b.disabled = pend.opp === 'pvp';
       });
     });
+    $('btnNew').hidden = pend.opp === 'online';
+    renderNet();
   }
   function render() { renderBoard(); renderHUD(); }
 
+  /* ====== ローカル対戦 ====== */
   function startGame() {
+    leaveNet();
     clearTimers();
+    if (pend.opp === 'online') { startLobby(); return; }
     G.opp = pend.opp; G.side = +pend.side;
-    G.s = newState(); G.turn = 1; G.n = 1; G.winner = 0; G.why = ''; G.flash = null;
+    G.s = newState(); G.turn = 1; G.n = 1; G.winner = 0; G.why = { k: '', by: 0 }; G.flash = null;
     G.log = 'ゲーム開始です。赤の先攻です。';
     beginTurn();
   }
   function beginTurn() {
-    G.sel = null; G.mv = { count: 0 }; G.snap = cloneS(G.s);
-    if (isCpuTurn()) {
+    G.sel = null; G.mv = { count: 0 }; G.snap = cloneS(G.s); G.turnFlips = []; G.tinfo = { terr: false, flips: 0 };
+    if (online()) {
+      if (!roomReady() || G.turn !== G.net.seat) { G.phase = 'wait'; render(); return; }
+    } else if (isCpuTurn()) {
       G.phase = 'cpu'; render();
       schedule(runAI, 500);
       return;
@@ -581,28 +702,32 @@ function aiChoose(s, p, level) {
     render();
   }
 
-  function finish(w, custom) {
+  function finish(w, k, by) {
     G.winner = w; G.phase = 'over'; G.sel = null;
-    if (custom) G.why = custom;
-    else if (w === 3) G.why = '双方が同時に勝利条件を満たしました。';
-    else G.why = whyText(w);
+    G.why = { k: k || (w === 3 ? 'both' : 'cond'), by: by || 0 };
     render();
   }
   function endTurn() {
-    const s = G.s;
+    const s = G.s, mover = G.turn;
     const dead = resolveBattle(s);
-    const cells = G.flash ? G.flash.cells : [];
-    G.flash = { cells, dead };
+    G.flash = { cells: G.turnFlips.slice(), dead };
     const parts = [];
     for (const p of [1, 2]) {
       const k = dead.filter(d => d.p === p).length;
       if (k) parts.push(CN[p] + 'のミープル' + k + '体が敗北しました。');
     }
+    const isOn = online();
+    // オンラインでは両者に同じ文面を見せるため、色を主語にした文にする
+    const summary = () => CN[mover] + 'の手番: ' +
+      (G.tinfo.terr ? '陣地を動かし' + (G.tinfo.flips ? '(' + G.tinfo.flips + 'マス獲得)' : '') : '陣地の移動なし') +
+      '、ミープル' + (G.mv.count ? G.mv.count + '回移動' : 'は移動なし') + '。' + parts.join('');
     const w = winner(s);
-    if (w) { G.log = parts.join(''); finish(w); return; }
+    if (w) { G.log = isOn ? summary() : parts.join(''); finish(w); pushNet(); return; }
     G.turn = 3 - G.turn; G.n++;
-    if (G.n > MAX_TURNS) { finish(3, MAX_TURNS + 'ターン経過したため引き分けです。'); return; }
-    if (parts.length) G.log = (G.log ? G.log + ' ' : '') + parts.join('');
+    if (G.n > MAX_TURNS) { if (isOn) G.log = summary(); finish(3, 'max'); pushNet(); return; }
+    if (isOn) G.log = summary();
+    else if (parts.length) G.log = (G.log ? G.log + ' ' : '') + parts.join('');
+    pushNet();
     beginTurn();
   }
 
@@ -611,6 +736,7 @@ function aiChoose(s, p, level) {
     if (G.sel !== null && terrDests(s, p, G.sel).includes(id)) {
       const fl = applyTerr(s, p, G.sel, id);
       G.sel = null; G.phase = 'meeple';
+      G.turnFlips = fl; G.tinfo = { terr: true, flips: fl.length };
       G.flash = { cells: fl, dead: [] };
       G.log = fl.length ? '陣地を' + fl.length + 'マス奪いました。' : '陣地を移動しました。';
       return;
@@ -636,7 +762,7 @@ function aiChoose(s, p, level) {
     G.sel = (s.mp[id] === p && meepleReach(s, id, max).size) ? id : null;
   }
   function onCell(id) {
-    if (G.winner || G.phase === 'cpu' || isCpuTurn()) return;
+    if (G.winner || G.phase === 'cpu' || notMine()) return;
     G.flash = null;
     if (G.phase === 'terr') clickTerr(id);
     else if (G.phase === 'meeple') clickMeeple(id);
@@ -654,6 +780,7 @@ function aiChoose(s, p, level) {
     G.flash = null;
     if (choice.terr) {
       const fl = applyTerr(G.s, p, choice.terr[0], choice.terr[1]);
+      G.turnFlips = fl;
       G.flash = { cells: fl, dead: [] };
       G.log = 'CPUが陣地を動かしました' + (fl.length ? '(' + fl.length + 'マス獲得)。' : '。');
     } else G.log = 'CPUは動かせる陣地マスがありませんでした。';
@@ -667,36 +794,426 @@ function aiChoose(s, p, level) {
     }, 750);
   }
 
+  /* ====== オンライン対戦 ======
+     部屋コードごとに games/<コード> を1件だけ作り、盤面をそこに保存する。
+     手番の人がターン終了時に1回だけ書き込み、相手は onSnapshot で受け取る。 */
+  const ser = a => Array.from(a).join('');
+  const des = str => { const a = new Int8Array(N); for (let i = 0; i < N; i++) a[i] = str.charCodeAt(i) - 48; return a; };
+  const genCode = () => { let c = ''; for (let i = 0; i < 5; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; return c; };
+
+  function startLobby() {
+    clearTimers(); leaveNet();
+    G.opp = 'online'; G.side = 1;
+    G.s = newState(); G.turn = 1; G.n = 1; G.winner = 0; G.why = { k: '', by: 0 };
+    G.flash = null; G.log = ''; G.sel = null; G.phase = 'lobby';
+    try { const last = localStorage.getItem('hexfield-room'); if (last && !$('codeIn').value) $('codeIn').value = last; } catch (e) { }
+    render();
+  }
+  function leaveNet() {
+    const n = G.net;
+    if (n) { try { n.unsub && n.unsub(); n.ref && n.ref.close && n.ref.close(); } catch (e) { } clearTimeout(n.timer); n.active = false; }
+    G.net = null;
+    if (location.hash.indexOf('#room-') === 0) { try { location.hash = ''; } catch (e) { } }
+  }
+  function attach(code, ref) {
+    leaveNet();
+    G.opp = 'online'; G.s = newState(); G.turn = 1; G.n = 1; G.winner = 0; G.why = { k: '', by: 0 };
+    G.flash = null; G.log = ''; G.sel = null; G.phase = 'wait';
+    const n = G.net = { active: true, code, ref, seat: 0, p1: '', p2: '', oppId: '', oppName: '', seq: -1, loaded: false, chain: Promise.resolve(), unsent: null, status: '部屋に接続しています…', unsub: null, timer: 0 };
+    n.unsub = ref.onSnapshot(onNet, e => { n.status = '接続エラーです(' + (e && e.code || 'unknown') + ')。ページを開き直してください。'; renderHUD(); });
+    if (ref.onState) ref.onState(st => { if (G.net === n) { n.status = st === 'lost' ? 'ホストとの接続が切れました。再接続しています…' : ''; renderHUD(); } });
+    n.timer = setTimeout(() => { if (!n.loaded) { n.status = '部屋に接続できません。通信状況を確認してください。'; renderHUD(); } }, 10000);
+    try { location.hash = 'room-' + code; localStorage.setItem('hexfield-room', code); } catch (e) { }
+    NET.msg = '';
+    render();
+  }
+  function onNet(snap) {
+    const n = G.net;
+    if (!n || !n.active) return;
+    if (!snap.exists) { n.status = '部屋が見つかりません。削除された可能性があります。'; renderHUD(); return; }
+    const d = snap.data();
+    if (!d || d.game !== 'hexfield' || typeof d.owner !== 'string' || d.owner.length !== N || typeof d.mp !== 'string' || d.mp.length !== N) {
+      n.status = 'この部屋のデータを読み取れません。'; renderHUD(); return;
+    }
+    clearTimeout(n.timer);
+    const wasReady = n.loaded && !!(n.p1 && n.p2);
+    n.p1 = d.p1 || ''; n.p2 = d.p2 || '';
+    n.seat = n.p1 === NET.uid ? 1 : (n.p2 === NET.uid ? 2 : 0);
+    if (!n.seat) { n.status = 'この部屋のプレイヤーではありません。'; renderHUD(); return; }
+    n.status = '';
+    const oid = n.seat === 1 ? n.p2 : n.p1;
+    if (oid && oid !== n.oppId) {
+      n.oppId = oid;
+      if (NET.user) NET.user.profiles([oid]).then(ps => {
+        if (G.net === n && n.oppId === oid) { n.oppName = (ps[oid] && ps[oid].name) || ''; renderHUD(); }
+      });
+    }
+    if (!n.loaded || d.seq > n.seq) {
+      n.loaded = true; n.seq = d.seq || 0;
+      G.s = { owner: des(d.owner), mp: des(d.mp) };
+      G.turn = d.turn; G.n = d.n; G.winner = d.winner || 0;
+      G.why = { k: d.wk || '', by: d.wb || 0 };
+      G.log = d.log || '';
+      G.flash = d.last ? { cells: d.last.cells || [], dead: d.last.dead || [] } : null;
+      G.sel = null;
+      if (G.winner) { G.phase = 'over'; render(); } else beginTurn();
+      return;
+    }
+    if (!wasReady && n.p1 && n.p2 && !G.winner && G.phase === 'wait') { beginTurn(); return; }
+    render();
+  }
+  function send(body) {
+    const n = G.net;
+    if (!n) return;
+    n.unsent = null;
+    n.chain = n.chain.then(async () => {
+      for (let i = 0; i < 4; i++) {
+        try { await n.ref.update(body); if (G.net === n) { n.status = ''; renderHUD(); } return; }
+        catch (e) { if (i < 3) await sleep(800 * (i + 1)); }
+      }
+      n.unsent = body; n.status = '送信に失敗しました。通信を確認して「再送信」を押してください。';
+      if (G.net === n) renderHUD();
+    });
+  }
+  function pushNet() {
+    const n = G.net;
+    if (!online() || !n || !n.active) return;
+    n.seq++;
+    send({
+      owner: ser(G.s.owner), mp: ser(G.s.mp), turn: G.turn, n: G.n, seq: n.seq,
+      winner: G.winner, wk: G.why.k, wb: G.why.by, log: G.log,
+      last: { cells: G.flash ? G.flash.cells : [], dead: G.flash ? G.flash.dead : [] },
+      at: Date.now()
+    });
+  }
+  async function createRoom() {
+    if (!netOK() || NET.busy) return;
+    NET.busy = true; NET.msg = ''; renderHUD();
+    try {
+      if (NET.mode === 'p2p') { await createRoomP2P(); NET.busy = false; renderHUD(); return; }
+      const seat = +pend.side;
+      for (let i = 0; i < 5; i++) {
+        const code = genCode(), ref = NET.db.doc('games/' + code);
+        if ((await ref.get()).exists) continue;
+        const st = newState();
+        await ref.set({
+          game: 'hexfield', p1: seat === 1 ? NET.uid : '', p2: seat === 2 ? NET.uid : '',
+          owner: ser(st.owner), mp: ser(st.mp), turn: 1, n: 1, seq: 0, winner: 0, wk: '', wb: 0,
+          log: '', last: { cells: [], dead: [] }, at: Date.now()
+        });
+        attach(code, ref);
+        NET.busy = false; renderHUD();
+        return;
+      }
+      NET.msg = '部屋を作れませんでした。もう一度お試しください。';
+    } catch (e) { NET.msg = '部屋を作れませんでした(' + (e && e.code || 'error') + ')。'; }
+    NET.busy = false; renderHUD();
+  }
+  async function joinRoom(raw) {
+    if (!netOK() || NET.busy) return;
+    const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 5) { NET.msg = '部屋コードは5文字です。'; renderHUD(); return; }
+    NET.busy = true; NET.msg = ''; renderHUD();
+    try {
+      if (NET.mode === 'p2p') { await joinRoomP2P(code); NET.busy = false; renderHUD(); return; }
+      const ref = NET.db.doc('games/' + code);
+      const snap = await ref.get();
+      const d = snap.exists ? snap.data() : null;
+      if (!d || d.game !== 'hexfield') { NET.msg = 'その部屋コードは見つかりません。'; }
+      else if (d.p1 === NET.uid || d.p2 === NET.uid) { attach(code, ref); }
+      else if (d.p1 && d.p2) { NET.msg = 'その部屋はすでに満員です。'; }
+      else {
+        // 席の取り合いを避けるため、短いリースを取ってから空席を確認して書き込む
+        const lease = await ref.acquire({ holder: NET.uid, ttlMs: 5000 });
+        if (!lease.acquired) { NET.msg = '別の人が参加の手続き中です。数秒後にもう一度お試しください。'; }
+        else {
+          const d2 = (await ref.get()).data() || {};
+          const slot = !d2.p1 ? 'p1' : (!d2.p2 ? 'p2' : '');
+          if (!slot) NET.msg = 'その部屋はすでに満員です。';
+          else { await ref.update({ [slot]: NET.uid }); attach(code, ref); }
+        }
+      }
+    } catch (e) { NET.msg = '参加できませんでした(' + (e && e.code || 'error') + ')。'; }
+    NET.busy = false; renderHUD();
+  }
+  function rematch() {
+    const n = G.net;
+    if (!n || !n.active || !G.winner) return;
+    const st = newState();
+    n.seq++;
+    const p1 = n.p2, p2 = n.p1;
+    n.p1 = p1; n.p2 = p2; n.seat = 3 - n.seat;
+    G.s = st; G.turn = 1; G.n = 1; G.winner = 0; G.why = { k: '', by: 0 }; G.flash = null;
+    G.log = '再戦を開始しました。先攻と後攻を入れ替えています。';
+    send({
+      p1, p2, owner: ser(st.owner), mp: ser(st.mp), turn: 1, n: 1, seq: n.seq,
+      winner: 0, wk: '', wb: 0, log: G.log, last: { cells: [], dead: [] }, at: Date.now()
+    });
+    beginTurn();
+  }
+
+
+  /* ====== P2P通信(PeerJS) ======
+     共有データが使えない環境(GitHub Pagesなど)用。部屋を作った人(ホスト)のブラウザが盤面を持ち、
+     参加者はホストにWebRTCで直接つなぐ。仲介サーバーはPeerJSの接続案内だけで、盤面は通らない。 */
+  const PEER_OPTS = { debug: 0 };
+  const PID = code => 'hexfield-' + code.toLowerCase();
+  const rid = () => { let s = ''; for (let i = 0; i < 14; i++) s += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]; return s; };
+  function localUid() {
+    try {
+      let u = localStorage.getItem('hexfield-uid');
+      if (!u) { u = 'p_' + rid(); localStorage.setItem('hexfield-uid', u); }
+      return u;
+    } catch (e) { return NET.tmpUid || (NET.tmpUid = 'p_' + rid()); }
+  }
+  function openPeer(id) {
+    return new Promise((res, rej) => {
+      let done = false;
+      const p = new Peer(id, PEER_OPTS);
+      const to = setTimeout(() => { if (!done) { done = true; try { p.destroy(); } catch (e) { } rej({ type: 'timeout' }); } }, 12000);
+      p.on('open', () => { if (!done) { done = true; clearTimeout(to); res(p); } });
+      p.on('error', e => { if (!done) { done = true; clearTimeout(to); try { p.destroy(); } catch (x) { } rej(e || { type: 'error' }); } });
+    });
+  }
+  function cleanBody(doc, seat, b) {
+    // ホストが受け付ける書き込みを検証する(手番の人の通常の手、降参、決着後の再戦だけ)
+    if (!b || typeof b !== 'object') return null;
+    if (typeof b.owner !== 'string' || b.owner.length !== N || typeof b.mp !== 'string' || b.mp.length !== N) return null;
+    if (!/^[0-2]+$/.test(b.owner) || !/^[0-2]+$/.test(b.mp)) return null;
+    if (typeof b.seq !== 'number' || b.seq <= (doc.seq || 0)) return null;
+    const out = {
+      owner: b.owner, mp: b.mp, turn: b.turn === 2 ? 2 : 1, n: Math.min(Math.max(+b.n || 1, 1), 9999), seq: b.seq,
+      winner: [0, 1, 2, 3].includes(b.winner) ? b.winner : 0, wk: typeof b.wk === 'string' ? b.wk.slice(0, 12) : '',
+      wb: b.wb === 1 || b.wb === 2 ? b.wb : 0, log: typeof b.log === 'string' ? b.log.slice(0, 300) : '', at: Date.now(),
+      last: { cells: [], dead: [] }
+    };
+    if (b.last && Array.isArray(b.last.cells)) out.last.cells = b.last.cells.filter(x => Number.isInteger(x) && x >= 0 && x < N).slice(0, N);
+    if (b.last && Array.isArray(b.last.dead)) out.last.dead = b.last.dead.filter(x => x && Number.isInteger(x.c) && x.c >= 0 && x.c < N && (x.p === 1 || x.p === 2)).slice(0, 14).map(x => ({ c: x.c, p: x.p }));
+    if (doc.winner) {
+      // 決着後は再戦(盤面の初期化と席替え)だけ受け付ける
+      if (out.winner !== 0 || out.turn !== 1 || b.p1 !== doc.p2 || b.p2 !== doc.p1) return null;
+      out.p1 = b.p1; out.p2 = b.p2;
+      return out;
+    }
+    const resign = out.winner && out.wk === 'resign' && out.wb === seat;
+    if (!resign && seat !== doc.turn) return null;
+    return out;
+  }
+  function hostRef(code, peer, doc0) {
+    let doc = doc0;
+    const listeners = new Set(), conns = new Map();
+    const snap = () => ({ exists: true, data: () => doc, metadata: { fromCache: false } });
+    const persist = () => { try { localStorage.setItem('hexfield-host-' + code, JSON.stringify(doc)); } catch (e) { } };
+    const apply = body => {
+      doc = Object.assign({}, doc, body); persist();
+      for (const c of conns.values()) if (c.open) { try { c.send({ t: 'doc', doc }); } catch (e) { } }
+      for (const f of [...listeners]) f(snap());
+    };
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) { } });
+    peer.on('connection', conn => {
+      conn.on('data', msg => {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.t === 'hello' && typeof msg.uid === 'string' && msg.uid.length > 0 && msg.uid.length <= 40) {
+          let seat = doc.p1 === msg.uid ? 1 : (doc.p2 === msg.uid ? 2 : 0);
+          let patch = null;
+          if (!seat) {
+            if (!doc.p1) { patch = { p1: msg.uid }; seat = 1; }
+            else if (!doc.p2) { patch = { p2: msg.uid }; seat = 2; }
+          }
+          if (!seat) { try { conn.send({ t: 'full' }); } catch (e) { } setTimeout(() => { try { conn.close(); } catch (e) { } }, 400); return; }
+          conn.uid = msg.uid;
+          const old = conns.get(msg.uid);
+          if (old && old !== conn) { try { old.close(); } catch (e) { } }
+          conns.set(msg.uid, conn);
+          apply(patch || {});
+        } else if (msg.t === 'update' && conn.uid) {
+          const seat = doc.p1 === conn.uid ? 1 : (doc.p2 === conn.uid ? 2 : 0);
+          const body = seat ? cleanBody(doc, seat, msg.body) : null;
+          if (body) apply(body); else { try { conn.send({ t: 'doc', doc }); } catch (e) { } }
+        }
+      });
+      conn.on('close', () => { if (conn.uid && conns.get(conn.uid) === conn) conns.delete(conn.uid); });
+    });
+    return {
+      get: () => Promise.resolve(snap()),
+      update: body => { apply(body); return Promise.resolve(); },
+      onSnapshot(next) { listeners.add(next); setTimeout(() => { if (listeners.has(next)) next(snap()); }, 0); return () => listeners.delete(next); },
+      close() { for (const c of conns.values()) { try { c.close(); } catch (e) { } } try { peer.destroy(); } catch (e) { } }
+    };
+  }
+  function guestRef(code, uid) {
+    let peer = null, conn = null, doc = null, closed = false, retry = 0, timer = 0;
+    const listeners = new Set(), states = new Set();
+    let firstRes, firstRej;
+    const first = new Promise((res, rej) => { firstRes = res; firstRej = rej; });
+    const snap = () => ({ exists: !!doc, data: () => doc, metadata: { fromCache: false } });
+    const fire = () => { for (const f of [...listeners]) f(snap()); };
+    const emit = s => states.forEach(f => f(s));
+    function fail(type) { if (doc) return; firstRej({ type }); }
+    function lost() {
+      if (closed) return;
+      emit('lost');
+      clearTimeout(timer);
+      timer = setTimeout(connect, Math.min(3000 + retry * 1000, 10000));
+      retry++;
+    }
+    function connect() {
+      if (closed) return;
+      try { if (peer) peer.destroy(); } catch (e) { }
+      peer = new Peer(PEER_OPTS);
+      peer.on('open', () => {
+        conn = peer.connect(PID(code), { reliable: true });
+        conn.on('open', () => { retry = 0; conn.send({ t: 'hello', uid }); });
+        conn.on('data', m => {
+          if (!m || typeof m !== 'object') return;
+          if (m.t === 'doc' && m.doc && typeof m.doc === 'object') { doc = m.doc; emit('ok'); fire(); firstRes(); }
+          else if (m.t === 'full') { closed = true; fail('full'); }
+        });
+        conn.on('close', lost);
+      });
+      peer.on('error', e => {
+        if (e && e.type === 'peer-unavailable') { if (!doc) { closed = true; fail('host-missing'); } else lost(); }
+        else if (!doc) fail((e && e.type) || 'error'); else lost();
+      });
+    }
+    connect();
+    return {
+      first,
+      get: () => Promise.resolve(snap()),
+      update: body => new Promise((res, rej) => {
+        if (conn && conn.open) { conn.send({ t: 'update', body }); res(); } else rej(new Error('offline'));
+      }),
+      onSnapshot(next) { listeners.add(next); if (doc) setTimeout(() => { if (listeners.has(next)) next(snap()); }, 0); return () => listeners.delete(next); },
+      onState(f) { states.add(f); },
+      close() { closed = true; clearTimeout(timer); try { peer && peer.destroy(); } catch (e) { } }
+    };
+  }
+  async function createRoomP2P() {
+    const seat = +pend.side;
+    for (let i = 0; i < 5; i++) {
+      const code = genCode();
+      let peer;
+      try { peer = await openPeer(PID(code)); }
+      catch (e) {
+        if (e && e.type === 'unavailable-id') continue;
+        throw e;
+      }
+      const st = newState();
+      const doc = {
+        game: 'hexfield', p1: seat === 1 ? NET.uid : '', p2: seat === 2 ? NET.uid : '',
+        owner: ser(st.owner), mp: ser(st.mp), turn: 1, n: 1, seq: 0, winner: 0, wk: '', wb: 0,
+        log: '', last: { cells: [], dead: [] }, at: Date.now()
+      };
+      const ref = hostRef(code, peer, doc);
+      try { localStorage.setItem('hexfield-host-' + code, JSON.stringify(doc)); } catch (e) { }
+      attach(code, ref);
+      return;
+    }
+    NET.msg = '部屋を作れませんでした。もう一度お試しください。';
+  }
+  async function joinRoomP2P(code) {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('hexfield-host-' + code) || 'null'); } catch (e) { }
+    if (saved && saved.game === 'hexfield' && (saved.p1 === NET.uid || saved.p2 === NET.uid)) {
+      // この端末が作った部屋に戻る(ホストとして再開)
+      try {
+        const peer = await openPeer(PID(code));
+        attach(code, hostRef(code, peer, saved));
+      } catch (e) {
+        NET.msg = (e && e.type === 'unavailable-id')
+          ? '前回の接続がまだ残っています。1分ほど待ってから、もう一度開いてください。'
+          : '部屋を再開できませんでした。通信状況を確認してください。';
+      }
+      return;
+    }
+    const g = guestRef(code, NET.uid);
+    try {
+      await Promise.race([g.first, new Promise((_, rej) => setTimeout(() => rej({ type: 'timeout' }), 15000))]);
+    } catch (e) {
+      g.close();
+      const t = e && e.type;
+      NET.msg = t === 'host-missing' ? 'その部屋が見つかりません。コードが正しいか、ホストがページを開いたままか確認してください。'
+        : t === 'full' ? 'その部屋はすでに満員です。'
+        : '接続できませんでした。通信状況を確認してください(会社や学校のネットワークでは、直接通信がブロックされることがあります)。';
+      return;
+    }
+    attach(code, g);
+  }
+
+  /* ====== 操作 ====== */
   svg.addEventListener('click', e => {
     const t = e.target.closest('[data-id]');
     if (t) onCell(+t.dataset.id);
   });
   $('btnEnd').addEventListener('click', () => {
-    if (G.winner || G.phase !== 'meeple' || isCpuTurn()) return;
+    if (G.winner || G.phase !== 'meeple' || notMine()) return;
     G.flash = null; endTurn();
   });
   $('btnUndo').addEventListener('click', () => {
-    if (G.winner || isCpuTurn() || G.phase !== 'meeple') return;
+    if (G.winner || notMine() || G.phase !== 'meeple') return;
     G.s = cloneS(G.snap); G.flash = null; G.log = '手番の最初からやり直します。';
     const keep = G.snap; beginTurn(); G.snap = keep;
   });
   $('btnResign').addEventListener('click', () => {
-    if (G.winner || isCpuTurn()) return;
-    finish(3 - G.turn, names(G.turn) + 'が降参しました。');
+    if (G.winner) return;
+    if (online()) {
+      const n = G.net;
+      if (!roomReady()) return;
+      G.flash = null; G.log = CN[n.seat] + 'が降参しました。';
+      finish(3 - n.seat, 'resign', n.seat); pushNet();
+      return;
+    }
+    if (notMine()) return;
+    finish(3 - G.turn, 'resign', G.turn);
   });
   $('btnNew').addEventListener('click', startGame);
-  $('rnew').addEventListener('click', startGame);
+  $('rnew').addEventListener('click', () => { if (online() && G.net && G.net.active) rematch(); else startGame(); });
   document.querySelectorAll('.segs').forEach(el => {
     el.addEventListener('click', e => {
       const b = e.target.closest('.seg');
       if (!b || b.disabled) return;
       pend[el.dataset.k] = b.dataset.v;
-      renderHUD();
+      if (el.dataset.k === 'opp' && b.dataset.v === 'online' && !online()) startLobby();
+      else renderHUD();
     });
   });
+  $('btnCreate').addEventListener('click', createRoom);
+  $('btnJoin').addEventListener('click', () => joinRoom($('codeIn').value));
+  $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom($('codeIn').value); });
+  $('btnCopy').addEventListener('click', async () => {
+    const c = G.net && G.net.code;
+    if (!c) return;
+    const txt = NET.mode === 'p2p' ? location.href.split('#')[0] + '#room-' + c : c;
+    try { await navigator.clipboard.writeText(txt); NET.msg = (NET.mode === 'p2p' ? '招待リンクを' : 'コードを') + 'コピーしました。'; }
+    catch (e) { NET.msg = 'コードを選んでコピーしてください。'; }
+    renderHUD();
+  });
+  $('btnResend').addEventListener('click', () => { const n = G.net; if (n && n.unsent) { n.status = '再送信しています…'; send(n.unsent); renderHUD(); } });
+  $('btnLeave').addEventListener('click', () => {
+    pend.opp = 'cpu-hard';
+    startGame();
+  });
 
-  startGame();
+  /* ====== 起動 ====== */
+  const hm = /^#room-([A-Z0-9]{5})$/.exec(location.hash || '');
+  if (hm) { pend.opp = 'online'; startLobby(); $('codeIn').value = hm[1]; } else startGame();
+  (async () => {
+    try {
+      if (window.claude && window.claude.use) {
+        NET.db = await window.claude.use('db');
+        NET.user = await window.claude.use('user');
+        NET.uid = NET.user ? await NET.user.id() : null;
+        if (NET.user) NET.canWrite = await NET.user.can('data.write');
+      }
+    } catch (e) { }
+    if (NET.db && NET.uid) NET.mode = 'db';
+    else if (window.Peer) { NET.mode = 'p2p'; NET.uid = localUid(); NET.canWrite = true; }
+    NET.ready = true;
+    renderHUD();
+    if (hm && netOK()) joinRoom(hm[1]);
+  })();
 })();
 </script>
 
-</body></html>
+</body>
+</html>
